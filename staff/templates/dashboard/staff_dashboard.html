@@ -1,0 +1,400 @@
+{% extends 'main/base_staff.html' %}
+
+{% block title %}Staff Dashboard | StoreFlow{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Dashboard Header -->
+    <div class="mb-4">
+        <h3 class="fw-semibold">Cashier / Staff Dashboard</h3>
+        <p class="text-muted">
+            Welcome back {{ user.username }}! Here's today's store overview.
+        </p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-3">
+
+        <!-- Total Sales -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-success bg-opacity-10 text-success p-3">
+                            <i class="bi bi-cart2 fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted">Total Sales</div>
+                            <div class="fs-4 fw-bold">
+                                ₱{{ total_sales|default:"0.00" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Transactions -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-warning bg-opacity-10 text-warning p-3">
+                            <i class="bi bi-receipt fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted">Total Transactions</div>
+                            <div class="fs-4 fw-bold">
+                                {{ total_transactions|default:"0" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Products -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-info bg-opacity-10 text-info p-3">
+                            <i class="bi bi-box-seam fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted">Total Products</div>
+                            <div class="fs-4 fw-bold">
+                                {{ total_products|default:"0" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Customers -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3">
+                            <i class="bi bi-people-fill fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted">Total Customers</div>
+                            <div class="fs-4 fw-bold">
+                                {{ total_customer|default:"0" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Sales Overview -->
+    <div class="row mt-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+
+                    <div class="d-flex flex-wrap justify-content-between
+                                align-items-center mb-4 gap-3">
+
+                        <h4 class="fw-semibold mb-0">
+                            <i class="bi bi-graph-up text-primary me-2"></i>
+                            Transactions Overview
+                        </h4>
+
+                        <select id="timeFrameSelect"
+                                class="form-select w-auto">
+
+                            <option value="7"
+                                {% if request.GET.timeframe == "7" or not request.GET.timeframe %}
+                                selected
+                                {% endif %}>
+                                Last Week
+                            </option>
+
+                            <option value="30"
+                                {% if request.GET.timeframe == "30" %}
+                                selected
+                                {% endif %}>
+                                30 Days
+                            </option>
+
+                            <option value="all"
+                                {% if request.GET.timeframe == "all" %}
+                                selected
+                                {% endif %}>
+                                All Time
+                            </option>
+
+                        </select>
+                    </div>
+
+                    <div style="height: 350px;">
+                        <canvas id="salesLineChart"></canvas>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm h-100">
+
+                <!-- Card Header -->
+                <div class="card-header bg-white border-0 d-flex
+                            justify-content-between align-items-center pt-3">
+
+                    <h5 class="fw-semibold mb-0">
+                        <i class="bi bi-clock-history text-primary me-2"></i>
+                        Recent Transactions
+                    </h5>
+
+                    <a href="#"
+                       class="text-primary text-decoration-none small fw-semibold">
+                        View All <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+
+                <!-- Card Body -->
+                <div class="card-body pt-2">
+
+                    {% for rec in recent_transactions %}
+
+                        <div class="d-flex justify-content-between
+                                    align-items-center py-3 border-bottom">
+
+                            <!-- Product Information -->
+                            <div class="d-flex align-items-center gap-3">
+
+                                <div class="rounded-3 bg-primary bg-opacity-10
+                                            text-primary p-2">
+                                    <i class="bi bi-cart3 fs-5"></i>
+                                </div>
+
+                                <div>
+                                    <div class="fw-semibold">
+                                        {{ rec.product.name }}
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Qty: {{ rec.quantity }}
+                                    </small>
+
+                                    <div class="text-muted small">
+                                        {{ rec.created_at|date:"M d, Y h:i A" }}
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <!-- Transaction Amount -->
+                            <div class="text-end">
+                                <div class="fw-bold text-success">
+                                    ₱{{ rec.total_amount|floatformat:2 }}
+                                </div>
+
+                                <small class="text-muted">
+                                    {{ rec.transaction_type }}
+                                </small>
+                            </div>
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="text-center py-5">
+                            <i class="bi bi-receipt text-muted fs-1"></i>
+
+                            <p class="text-muted mt-1 mb-0">
+                                No transactions available yet.
+                            </p>
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Quick Actions -->
+    <div class="row mt-4">
+        <div class="col-12">
+
+            <div class="card border-0 shadow-sm h-100">
+
+                <!-- Header -->
+                <div class="card-header bg-white border-0 pt-3">
+                    <h5 class="fw-semibold mb-0">
+                        <i class="bi bi-lightning-charge-fill text-warning me-2"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+
+                <!-- Body -->
+                <div class="card-body">
+
+                    <div class="row g-3">
+
+                        <!-- New Sale -->
+                        <div class="col-xl-3 col-md-6">
+                            <a href="#"
+                               class="btn text-white w-100 py-3 shadow-sm"
+                               style="background: #2f63ff;">
+
+                                <i class="bi bi-cart-fill fs-3 d-block mb-2"></i>
+                                <span class="fw-semibold">New Sale</span>
+                            </a>
+                        </div>
+
+                        <!-- Quick Stock -->
+                        <div class="col-xl-3 col-md-6">
+                            <a href="#"
+                               class="btn text-white w-100 py-3 shadow-sm"
+                               style="background: #02b981;">
+
+                                <i class="bi bi-box-seam-fill fs-3 d-block mb-2"></i>
+                                <span class="fw-semibold">Check Stock</span>
+                            </a>
+                        </div>
+
+                        <!-- View Reports -->
+                        <div class="col-xl-3 col-md-6">
+                            <a href="#"
+                               class="btn text-white w-100 py-3 shadow-sm"
+                               style="background: #7c3aed;">
+
+                                <i class="bi bi-bar-chart-fill fs-3 d-block mb-2"></i>
+                                <span class="fw-semibold">View Reports</span>
+                            </a>
+                        </div>
+
+                        <!-- Manage Products -->
+                        <div class="col-xl-3 col-md-6">
+                            <a href="#"
+                               class="btn text-white w-100 py-3 shadow-sm"
+                               style="background: #f59e0b;">
+
+                                <i class="bi bi-tag-fill fs-3 d-block mb-2"></i>
+                                <span class="fw-semibold">Manage Products</span>
+                            </a>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+         <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h5 class="fw-semibold mb-0">
+                        <i class="bi bi-lightbulb-fill text-warning me-2"></i>
+                        StoreFlow Tips
+                    </h5>
+                </div>
+
+                <div class="card-body d-flex align-items-center gap-3">
+                    <i class="bi bi-lightbulb-fill text-warning fs-1"></i>
+
+                    <p class="text-muted mb-0">
+                        Keep your inventory updated
+                        for a smooth sales experience!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Initialize Line Chart
+    const ctx = document.getElementById('salesLineChart');
+
+    const salesLineChart = new Chart(ctx, {
+        type: 'line',
+
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Transactions Per Day',
+                data: [],
+                borderColor: '#4F8CFF',
+                backgroundColor: 'rgba(79, 140, 255, 0.15)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: '#4F8CFF'
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+
+    // Load chart data from Django
+    function loadSalesChart(timeframe) {
+
+        const url = "{% url 'sales_overtime' %}?timeframe=" + timeframe;
+
+        fetch(url)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Unable to load sales chart data.');
+                }
+                return response.json();
+            })
+            .then(data => {
+
+                console.log('Chart data:', data);
+
+                salesLineChart.data.labels = data.dates;
+                salesLineChart.data.datasets[0].data = data.transaction_count;
+
+                salesLineChart.update();
+            })
+            .catch(error => {
+                console.error('Sales Chart Error:', error);
+            });
+    }
+
+
+    // Load chart immediately when page opens
+    const timeFrameSelect = document.getElementById('timeFrameSelect');
+
+    loadSalesChart(timeFrameSelect.value);
+
+
+    // Reload chart when timeframe changes
+    timeFrameSelect.addEventListener('change', function() {
+        loadSalesChart(this.value);
+    });
+</script>
+{% endblock %}
+
+
