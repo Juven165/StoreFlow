@@ -2,12 +2,14 @@ from django.http import JsonResponse
 from datetime import timedelta
 from django.db.models.functions import TruncDate
 from django.db.models import Count
-from django.shortcuts import render
-from django.db.models import Sum
+from django.shortcuts import render, get_object_or_404
+from django.db.models import Sum, Q
+from decimal import Decimal
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.template.defaultfilters import first
 
-from staff.models import Product, ProductTransaction, Customer
+from .models import Product, ProductTransaction, Customer, Category
 
 
 def staff_dashboard(request):
@@ -110,11 +112,171 @@ def sales_overtime(request):
     })
 
 def sales(request):
-    product = Product.objects.filter(is_active=True).order_by('-created_at')
-
     query = request.GET.get('q', '').strip()
+    selected_category = request.GET.get('category', '')
+
+    products = Product.objects.filter(
+        is_active=True
+    ).select_related('category').order_by('-created_at')
 
     if query:
-        product = product.filter(name__icontains=query) | product.filter(category__icontains=query)
+        products = products.filter(
+            Q(name__icontains=query) |
+            Q(sku__icontains=query) |
+            Q(category__name__icontains=query)
+        )
 
-    return render(request, 'staff/sales.html', {'product': product})
+    if selected_category:
+        products = products.filter(category_id=selected_category)
+
+    categories = Category.objects.all().order_by('name')
+
+    recent_sales = (
+        ProductTransaction.objects
+        .select_related('product')
+        .order_by('-created_at')[:5]
+    )
+
+    # Get cart from session
+    cart = request.session.get('storeflow_cart', {})
+
+    cart_items = []
+    subtotal = Decimal('0.00')
+
+    for product_id, quantity in cart.items():
+        product = Product.objects.filter(
+            id=product_id,
+            is_active=True
+        ).first()
+
+        if product:
+            quantity = int(quantity)
+            line_total = product.price * quantity
+
+            cart_items.append({
+                'id': product.id,
+                'name': product.name,
+                'price': product.price,
+                'quantity': quantity,
+                'line_total': line_total,
+            })
+
+            subtotal += line_total
+
+    context = {
+        'products': products,
+        'categories': categories,
+        'query': query,
+        'selected_category': selected_category,
+        'recent_sales': recent_sales,
+        'cart_items': cart_items,
+        'subtotal': subtotal,
+    }
+
+    return render(request, 'staff/sales.html', context)
+
+
+@require_POST
+def update_cart(request):
+
+    cart = request.session.get('storeflow_cart', {})
+
+    action = request.POST.get('action')
+    product_id = request.POST.get('product_id')
+
+    if action == 'clear':
+        cart = {}
+
+    elif action == 'add':
+        product = get_object_or_404(
+            Product,
+            id=product_id,
+            is_active=True
+        )
+
+        current_quantity = int(cart.get(str(product.id), 0))
+
+        if current_quantity >= product.stock_quantity:
+            return JsonResponse({
+                'success': False,
+                'message': 'Not enough stock available.'
+            }, status=400)
+
+        cart[str(product.id)] = current_quantity + 1
+
+    elif action in ['increase', 'decrease', 'remove']:
+
+        if product_id not in cart:
+            return JsonResponse({
+                'success': False,
+                'message': 'Product is not in your cart.'
+            }, status=404)
+
+        if action == 'remove':
+            del cart[product_id]
+
+        else:
+            product = get_object_or_404(
+                Product,
+                id=product_id,
+                is_active=True
+            )
+
+            quantity = int(cart[product_id])
+
+            if action == 'increase':
+                if quantity >= product.stock_quantity:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Not enough stock available.'
+                    }, status=400)
+
+                cart[product_id] = quantity + 1
+
+            elif action == 'decrease':
+                if quantity <= 1:
+                    del cart[product_id]
+                else:
+                    cart[product_id] = quantity - 1
+
+    else:
+        return JsonResponse({
+            'success': False,
+            'message': 'Invalid cart action.'
+        }, status=400)
+
+    request.session['storeflow_cart'] = cart
+    request.session.modified = True
+
+    # Recalculate cart
+    items = []
+    subtotal = Decimal('0.00')
+
+    for pid, quantity in cart.items():
+
+        product = Product.objects.filter(
+            id=pid,
+            is_active=True
+        ).first()
+
+        if not product:
+            continue
+
+        quantity = int(quantity)
+        line_total = product.price * quantity
+        subtotal += line_total
+
+        items.append({
+            'id': product.id,
+            'name': product.name,
+            'price': str(product.price),
+            'quantity': quantity,
+            'line_total': str(line_total),
+        })
+
+    return JsonResponse({
+        'success': True,
+        'items': items,
+        'subtotal': str(subtotal),
+        'total': str(subtotal),
+    })

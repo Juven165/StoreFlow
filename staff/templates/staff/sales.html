@@ -1,10 +1,8 @@
-
 {% extends 'main/base_staff.html' %}
 
 {% block title %}Sales | StoreFlow{% endblock %}
 
 {% block content %}
-
 <div class="container-fluid">
 
     <!-- Page Header -->
@@ -13,39 +11,42 @@
             <i class="bi bi-cart-fill text-primary me-2"></i>
             Sales
         </h3>
-
         <p class="text-muted mb-0">
             Process customer purchases and manage transactions
         </p>
     </div>
 
-    <!-- Product List -->
-    <div class="row">
-        <div class="col-8">
+    <!-- CSRF Token -->
+    <form id="csrfForm" class="d-none">
+        {% csrf_token %}
+    </form>
 
-            <div class="card border-0 shadow-sm">
+    <!-- Main POS Layout -->
+    <div class="row g-3">
 
+        <!-- LEFT: PRODUCT LIST -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4">
 
-                    <!-- Product Header -->
-                    <div class="mb-4">
-                        <h5 class="fw-semibold mb-0">
-                            <i class="bi bi-box-seam-fill text-primary me-2"></i>
-                            Product List
-                        </h5>
-                    </div>
+                    <h5 class="fw-semibold mb-4">
+                        <i class="bi bi-box-seam-fill text-primary me-2"></i>
+                        Product List
+                    </h5>
 
-                    <!-- Search Product -->
+                    <!-- Search -->
                     <form method="get" class="mb-3">
+                        <input type="hidden"
+                               name="category"
+                               value="{{ selected_category }}">
 
                         <div class="row g-2">
-
-                            <div class="col-md-6 col-lg-5">
+                            <div class="col-md-8">
                                 <input type="text"
                                        name="q"
                                        class="form-control"
                                        placeholder="Search product name or SKU..."
-                                       value="{{ query|default:'' }}">
+                                       value="{{ query }}">
                             </div>
 
                             <div class="col-auto">
@@ -55,65 +56,50 @@
                                 </button>
                             </div>
 
+                            <div class="col-auto">
+                                <a href="{% url 'sales' %}"
+                                   class="btn btn-outline-secondary">
+                                    Clear
+                                </a>
+                            </div>
                         </div>
-
                     </form>
 
-                    <!-- Product Categories -->
+                    <!-- Categories -->
                     <div class="d-flex flex-wrap gap-2 mb-4">
 
                         <a href="{% url 'sales' %}"
-                           class="btn btn-primary rounded-pill px-4">
+                           class="btn {% if not selected_category %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill px-4">
                             All
                         </a>
 
-                        <a href="#"
-                           class="btn btn-outline-secondary rounded-pill px-4">
-                            Beverages
-                        </a>
-
-                        <a href="#"
-                           class="btn btn-outline-secondary rounded-pill px-4">
-                            Snacks
-                        </a>
-
-                        <a href="#"
-                           class="btn btn-outline-secondary rounded-pill px-4">
-                            Dairy
-                        </a>
-
-                        <a href="#"
-                           class="btn btn-outline-secondary rounded-pill px-4">
-                            Personal Care
-                        </a>
-
-                        <a href="#"
-                           class="btn btn-outline-secondary rounded-pill px-4">
-                            Other
-                        </a>
+                        {% for category in categories %}
+                            <a href="?category={{ category.id }}{% if query %}&q={{ query|urlencode }}{% endif %}"
+                               class="btn {% if selected_category == category.id|stringformat:'s' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill px-4">
+                                {{ category.name }}
+                            </a>
+                        {% endfor %}
 
                     </div>
 
                     <hr>
 
-                    <!-- Products Area -->
+                    <!-- Products -->
                     <div class="row g-3">
 
                         {% for product in products %}
+                            <div class="col-xl-4 col-md-6">
 
-                            <div class="col-xl-3 col-lg-4 col-md-6">
-
-                                <div class="card h-100 border shadow-sm">
+                                <div class="card border shadow-sm h-100">
 
                                     {% if product.image %}
                                         <img src="{{ product.image.url }}"
                                              class="card-img-top"
                                              alt="{{ product.name }}"
-                                             style="height: 160px; object-fit: cover;">
+                                             style="height: 150px; object-fit: cover;">
                                     {% else %}
-                                        <div class="bg-light d-flex align-items-center
-                                                    justify-content-center"
-                                             style="height: 160px;">
+                                        <div class="bg-light d-flex align-items-center justify-content-center"
+                                             style="height: 150px;">
                                             <i class="bi bi-box-seam text-secondary fs-1"></i>
                                         </div>
                                     {% endif %}
@@ -128,9 +114,7 @@
                                             {{ product.category.name }}
                                         </small>
 
-                                        <div class="d-flex justify-content-between
-                                                    align-items-center mt-3">
-
+                                        <div class="d-flex justify-content-between align-items-center mt-3">
                                             <span class="fw-bold text-primary">
                                                 ₱{{ product.price|floatformat:2 }}
                                             </span>
@@ -138,25 +122,21 @@
                                             <small class="text-muted">
                                                 Stock: {{ product.stock_quantity }}
                                             </small>
-
                                         </div>
 
                                         <button type="button"
-                                                class="btn btn-primary btn-sm w-100 mt-3"
-                                                {% if product.stock_quantity <= 0 %}
-                                                disabled
-                                                {% endif %}>
+                                                class="btn btn-primary btn-sm w-100 mt-3 add-to-cart"
+                                                data-product-id="{{ product.id }}"
+                                                {% if product.stock_quantity <= 0 %}disabled{% endif %}>
                                             <i class="bi bi-cart-plus me-1"></i>
                                             Add to Cart
                                         </button>
 
                                     </div>
                                 </div>
-
                             </div>
 
                         {% empty %}
-
                             <div class="col-12">
                                 <div class="text-center py-5">
                                     <i class="bi bi-box-seam text-secondary fs-1"></i>
@@ -166,22 +146,405 @@
                                     </h6>
 
                                     <p class="text-muted mb-0">
-                                        Add products to your inventory
-                                        to display them here.
+                                        No products match your search or category.
                                     </p>
                                 </div>
                             </div>
-
                         {% endfor %}
 
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: CURRENT SALE -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+
+                <div class="card-header bg-white border-0 pt-3">
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <h5 class="fw-semibold mb-0">
+                            <i class="bi bi-cart-fill text-primary me-2"></i>
+                            Current Sale
+                        </h5>
+
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm"
+                                id="clearCart">
+                            <i class="bi bi-trash"></i>
+                            Clear Cart
+                        </button>
+
+                    </div>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Qty</th>
+                                    <th>Price</th>
+                                    <th>Total</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="cartItems">
+
+                                {% for item in cart_items %}
+                                    <tr>
+                                        <td class="fw-semibold">
+                                            {{ item.name }}
+                                        </td>
+
+                                        <td>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-light"
+                                                        data-action="decrease"
+                                                        data-id="{{ item.id }}">−</button>
+
+                                                {{ item.quantity }}
+
+                                                <button type="button"
+                                                        class="btn btn-sm btn-light"
+                                                        data-action="increase"
+                                                        data-id="{{ item.id }}">+</button>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            ₱{{ item.price|floatformat:2 }}
+                                        </td>
+
+                                        <td class="fw-semibold">
+                                            ₱{{ item.line_total|floatformat:2 }}
+                                        </td>
+
+                                        <td>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-action="remove"
+                                                    data-id="{{ item.id }}">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5"
+                                            class="text-center text-muted py-4">
+                                            Your cart is empty.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <hr>
+
+                    <!-- Subtotal -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Subtotal</span>
+
+                        <strong id="cartSubtotal">
+                            ₱{{ subtotal|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    <!-- Total -->
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="fw-semibold">Total</span>
+
+                        <h5 class="fw-bold text-success mb-0" id="cartTotal">
+                            ₱{{ subtotal|floatformat:2 }}
+                        </h5>
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-success w-100"
+                            id="checkoutButton"
+                            disabled>
+                        <i class="bi bi-credit-card me-1"></i>
+                        Proceed to Payment
+                    </button>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RECENT TRANSACTIONS -->
+    <div class="row mt-4">
+        <div class="col-12">
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white border-0 pt-3">
+                    <h5 class="fw-semibold mb-0">
+                        <i class="bi bi-clock-history text-primary me-2"></i>
+                        Recent Transactions
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+
+                            <thead>
+                                <tr>
+                                    <th>Reference</th>
+                                    <th>Date &amp; Time</th>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Unit Price</th>
+                                    <th>Total Amount</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for transaction in recent_transactions %}
+                                    <tr>
+                                        <td>
+                                            {{ transaction.reference_number|default:"—" }}
+                                        </td>
+
+                                        <td>
+                                            {{ transaction.created_at|date:"M d, Y h:i A" }}
+                                        </td>
+
+                                        <td>
+                                            {{ transaction.product.name }}
+                                        </td>
+
+                                        <td>
+                                            {{ transaction.quantity }}
+                                        </td>
+
+                                        <td>
+                                            ₱{{ transaction.unit_price|floatformat:2 }}
+                                        </td>
+
+                                        <td class="fw-semibold">
+                                            ₱{{ transaction.total_amount|floatformat:2 }}
+                                        </td>
+                                    </tr>
+
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6"
+                                            class="text-center text-muted py-4">
+                                            No transactions recorded yet.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
                     </div>
 
                 </div>
             </div>
-
         </div>
     </div>
 
 </div>
+
+<!-- CART JAVASCRIPT -->
+<script>
+    const cartItems = document.getElementById('cartItems');
+    const cartSubtotal = document.getElementById('cartSubtotal');
+    const cartTotal = document.getElementById('cartTotal');
+    const checkoutButton = document.getElementById('checkoutButton');
+
+    // Update Cart
+    function updateCart(action, productId = '') {
+
+        const csrfInput = document.querySelector(
+            '#csrfForm [name=csrfmiddlewaretoken]'
+        );
+
+        if (!csrfInput) {
+            alert('CSRF token not found. Please refresh the page.');
+            return;
+        }
+
+        const formData = new FormData();
+
+        formData.append('action', action);
+        formData.append('product_id', productId);
+
+        fetch("{% url 'update_cart' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfInput.value
+            },
+            body: formData
+        })
+
+        .then(response => response.json())
+
+        .then(data => {
+
+            if (!data.success) {
+                alert(data.message || 'Unable to update cart.');
+                return;
+            }
+
+            renderCart(data);
+
+        })
+
+        .catch(error => {
+            console.error('Cart Error:', error);
+            alert('Unable to update your cart.');
+        });
+    }
+
+
+    // Escape HTML
+    function escapeHTML(value) {
+
+        const element = document.createElement('div');
+
+        element.textContent = value;
+
+        return element.innerHTML;
+    }
+
+
+    // Render Cart
+    function renderCart(data) {
+
+        cartItems.innerHTML = '';
+
+        if (data.items.length === 0) {
+
+            cartItems.innerHTML = `
+                <tr>
+                    <td colspan="5"
+                        class="text-center text-muted py-4">
+                        Your cart is empty.
+                    </td>
+                </tr>
+            `;
+
+        } else {
+
+            data.items.forEach(item => {
+
+                cartItems.innerHTML += `
+                    <tr>
+
+                        <td class="fw-semibold">
+                            ${escapeHTML(item.name)}
+                        </td>
+
+                        <td>
+                            <div class="d-flex align-items-center gap-1">
+
+                                <button type="button"
+                                        class="btn btn-sm btn-light"
+                                        data-action="decrease"
+                                        data-id="${item.id}">
+                                    −
+                                </button>
+
+                                ${item.quantity}
+
+                                <button type="button"
+                                        class="btn btn-sm btn-light"
+                                        data-action="increase"
+                                        data-id="${item.id}">
+                                    +
+                                </button>
+
+                            </div>
+                        </td>
+
+                        <td>
+                            ₱${Number(item.price).toFixed(2)}
+                        </td>
+
+                        <td class="fw-semibold">
+                            ₱${Number(item.line_total).toFixed(2)}
+                        </td>
+
+                        <td>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    data-action="remove"
+                                    data-id="${item.id}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+
+                    </tr>
+                `;
+
+            });
+
+        }
+
+        cartSubtotal.textContent =
+            '₱' + Number(data.subtotal).toFixed(2);
+
+        cartTotal.textContent =
+            '₱' + Number(data.total).toFixed(2);
+
+        checkoutButton.disabled = data.items.length === 0;
+    }
+
+
+    // Add Product to Cart
+    document.querySelectorAll('.add-to-cart').forEach(button => {
+
+        button.addEventListener('click', function() {
+
+            const productId = this.dataset.productId;
+
+            updateCart('add', productId);
+
+        });
+
+    });
+
+
+    // Increase, Decrease, and Remove Cart Items
+    cartItems.addEventListener('click', function(event) {
+
+        const button = event.target.closest('button[data-action]');
+
+        if (!button) {
+            return;
+        }
+
+        updateCart(
+            button.dataset.action,
+            button.dataset.id
+        );
+
+    });
+
+
+    // Clear Cart
+    document.getElementById('clearCart')
+        .addEventListener('click', function() {
+
+            updateCart('clear');
+
+        });
+
+</script>
 
 {% endblock %}
