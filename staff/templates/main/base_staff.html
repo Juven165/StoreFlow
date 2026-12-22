@@ -146,12 +146,13 @@
         </a>
 
         <a href="{% url 'sales' %}"
-            class="{% if request.resolver.match.url_name == 'sales' %}active{% endif %}">
+            class="{% if request.resolver_match.url_name == 'sales' %}active{% endif %}">
             <i class="bi bi-cart3"></i>
             Sales
         </a>
 
-        <a href="#">
+        <a href="{% url 'inventory' %}"
+            class="{% if request.resolver_match.url_name == 'inventory' %}active{% endif %}">
             <i class="bi bi-box-seam-fill"></i>
             Inventory
         </a>

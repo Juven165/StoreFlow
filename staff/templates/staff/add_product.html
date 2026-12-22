@@ -1,0 +1,209 @@
+
+{% extends 'main/base_staff.html' %}
+
+{% block title %}Add Product | StoreFlow{% endblock %}
+
+{% block content %}
+
+<style>
+    .form-card {
+        max-width: 950px;
+        margin: 20px auto;
+        border: 0;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .form-header {
+        background: #ffffff;
+        border-bottom: 1px solid #e5e7eb;
+        padding: 22px 25px;
+    }
+
+    .form-header h4 {
+        color: #1e293b;
+        font-weight: 700;
+    }
+
+    .form-header p {
+        color: #64748b;
+        margin-bottom: 0;
+        font-size: 14px;
+    }
+
+    .form-card .card-body {
+        padding: 25px;
+    }
+
+    .form-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 7px;
+    }
+
+    .form-control,
+    .form-select {
+        border-radius: 8px;
+        padding: 10px 12px;
+        border-color: #cbd5e1;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    .form-actions {
+        border-top: 1px solid #e5e7eb;
+        padding-top: 20px;
+        margin-top: 25px;
+    }
+</style>
+
+<div class="container-fluid">
+
+    <!-- Page Header -->
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">
+            <i class="bi bi-box-seam-fill text-primary me-2"></i>
+            Add Product
+        </h3>
+        <p class="text-muted mb-0">
+            Add a new product to your StoreFlow inventory.
+        </p>
+    </div>
+
+    <div class="card form-card shadow-sm">
+
+        <!-- Card Header -->
+        <div class="form-header">
+            <h4 class="mb-1">
+                <i class="bi bi-plus-circle text-primary me-2"></i>
+                Product Information
+            </h4>
+            <p>Enter the product details below.</p>
+        </div>
+
+        <!-- Form Body -->
+        <div class="card-body">
+
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {% if form.errors %}
+                    <div class="alert alert-danger">
+                        Please correct the errors below.
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+
+                    <!-- Category -->
+                    <div class="col-md-6">
+                        <label class="form-label">Category</label>
+                        {{ form.category }}
+                        {% for error in form.category.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Product Name -->
+                    <div class="col-md-6">
+                        <label class="form-label">Product Name</label>
+                        {{ form.name }}
+                        {% for error in form.name.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- SKU -->
+                    <div class="col-md-6">
+                        <label class="form-label">SKU</label>
+                        {{ form.sku }}
+                        {% for error in form.sku.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Description -->
+                    <div class="col-md-6">
+                        <label class="form-label">Description</label>
+                        {{ form.description }}
+                        {% for error in form.description.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Selling Price -->
+                    <div class="col-md-6">
+                        <label class="form-label">Selling Price (₱)</label>
+                        {{ form.price }}
+                        {% for error in form.price.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Cost Price -->
+                    <div class="col-md-6">
+                        <label class="form-label">Cost Price (₱)</label>
+                        {{ form.cost_price }}
+                        {% for error in form.cost_price.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Stock Quantity -->
+                    <div class="col-md-6">
+                        <label class="form-label">Stock Quantity</label>
+                        {{ form.stock_quantity }}
+                        {% for error in form.stock_quantity.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Reorder Level -->
+                    <div class="col-md-6">
+                        <label class="form-label">Reorder Level</label>
+                        {{ form.reorder_level }}
+                        {% for error in form.reorder_level.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Image -->
+                    <div class="col-12">
+                        <label class="form-label">Product Image</label>
+                        {{ form.image }}
+                        {% for error in form.image.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+                <!-- Buttons -->
+                <div class="form-actions d-flex justify-content-end gap-2">
+
+                    <a href="{% url 'inventory' %}"
+                       class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Save Product
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

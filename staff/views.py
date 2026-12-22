@@ -1,17 +1,19 @@
 from django.http import JsonResponse
 from datetime import timedelta
 from django.db.models.functions import TruncDate
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.db.models import Count
-from django.shortcuts import render, get_object_or_404
-from django.db.models import Sum, Q
+from django.shortcuts import render, get_object_or_404, redirect
+from django.db.models import Sum, Q, F
 from decimal import Decimal
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from django.template.defaultfilters import first
+from .forms import AddProductForm, StockInForm
 
 from .models import Product, ProductTransaction, Customer, Category
 
-
+@login_required
 def staff_dashboard(request):
     products = Product.objects.all()
     product_transactions = ProductTransaction.objects.all()
@@ -55,6 +57,7 @@ def staff_dashboard(request):
 
     return render(request, 'dashboard/staff_dashboard.html', context)
 
+@login_required
 def sales_overtime(request):
     timeframe = request.GET.get("timeframe", "7")
     today = timezone.now().date()
@@ -111,6 +114,7 @@ def sales_overtime(request):
         "transaction_count": transaction_count,
     })
 
+@login_required
 def sales(request):
     query = request.GET.get('q', '').strip()
     selected_category = request.GET.get('category', '')
@@ -280,3 +284,78 @@ def update_cart(request):
         'subtotal': str(subtotal),
         'total': str(subtotal),
     })
+
+@login_required
+def inventory(request):
+
+    # Get active products
+    products = Product.objects.filter(
+        is_active=True
+    ).select_related('category').order_by('-created_at')
+
+    # Inventory summary
+    total_products = products.count()
+
+    in_stock = products.filter(
+        stock_quantity__gt=F('reorder_level')
+    ).count()
+
+    low_stock = products.filter(
+        stock_quantity__gt=0,
+        stock_quantity__lte=F('reorder_level')
+    ).count()
+
+    out_of_stock = products.filter(
+        stock_quantity=0
+    ).count()
+
+    # Latest stock transactions
+    product_trans = (
+        ProductTransaction.objects
+        .select_related('product')
+        .order_by('-created_at')[:5]
+    )
+
+    context = {
+        'products': products,
+        'product_trans': product_trans,
+        'total_products': total_products,
+        'in_stock': in_stock,
+        'low_stock': low_stock,
+        'out_of_stock': out_of_stock,
+    }
+
+    return render(request, 'staff/inventory.html', context)
+
+@login_required
+def add_product(request):
+
+    if request.method == 'POST':
+        form = AddProductForm(request.POST, request.FILES)
+
+        if form.is_valid():
+            product = form.save()
+            messages.success(
+                request,
+                f"{product.name} added successfully!"
+            )
+            return redirect('inventory')
+
+    else:
+        form = AddProductForm()
+
+    return render(request, 'staff/add_product.html', {
+        'form': form
+    })
+
+@login_required
+def stock_in(request):
+    if request.method == "POST":
+        form = StockInForm(request.POST)
+
+        if form.is_valid():
+            transaction = form.save(commit=False)
+            transaction.tra
+
+
+    

@@ -1,0 +1,210 @@
+
+{% extends 'main/base_staff.html' %}
+
+{% block title %}Inventory | StoreFlow{% endblock %}
+
+{% block content %}
+
+<style>
+    .inventory-stat {
+        background-color: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        height: 100%;
+        color: #1e293b;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .inventory-stat:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .inventory-stat .card-body {
+        padding: 20px;
+    }
+
+    .stat-icon {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 25px;
+        flex-shrink: 0;
+    }
+
+    .stat-label {
+        color: #64748b;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .stat-number {
+        color: #1e293b;
+        font-size: 27px;
+        font-weight: 700;
+    }
+
+    .action-card {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 15px;
+        border-radius: 12px;
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
+        transition: 0.2s ease;
+    }
+
+    .action-card:hover {
+        color: white;
+        transform: translateY(-3px);
+        filter: brightness(1.1);
+    }
+
+    .action-card i {
+        font-size: 22px;
+    }
+
+    .action-blue { background: #0875f5; }
+    .action-green { background: #00ae68; }
+    .action-purple { background: #7028e8; }
+    .action-orange { background: #f28c00; }
+</style>
+
+<div class="container-fluid">
+
+    <!-- Page Header -->
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1">
+            <i class="bi bi-box-seam-fill text-primary me-2"></i>
+            Inventory
+        </h3>
+
+        <p class="text-muted mb-0">
+            Manage stock levels, track inventory, and monitor product availability.
+        </p>
+    </div>
+
+    <!-- Inventory Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <!-- Total Products -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card inventory-stat">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-primary text-white">
+                            <i class="bi bi-boxes"></i>
+                        </div>
+                        <div>
+                            <div class="stat-label">Total Products</div>
+                            <div class="stat-number">
+                                {{ total_products|default:"0" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- In Stock -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card inventory-stat">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-success text-white">
+                            <i class="bi bi-box-seam-fill"></i>
+                        </div>
+                        <div>
+                            <div class="stat-label">In Stock</div>
+                            <div class="stat-number">
+                                {{ in_stock|default:"0" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Low Stock -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card inventory-stat">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-warning text-white">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        </div>
+                        <div>
+                            <div class="stat-label">Low Stock</div>
+                            <div class="stat-number">
+                                {{ low_stock|default:"0" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Out of Stock -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card inventory-stat">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-danger text-white">
+                            <i class="bi bi-box2-fill"></i>
+                        </div>
+                        <div>
+                            <div class="stat-label">Out of Stock</div>
+                            <div class="stat-number">
+                                {{ out_of_stock|default:"0" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Inventory Actions -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-xl-3 col-md-6">
+            <a href="{% url 'add_product' %}" class="action-card action-blue">
+                <i class="bi bi-plus-lg"></i>
+                Add Product
+            </a>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <a href="#" class="action-card action-green">
+                <i class="bi bi-box-arrow-in-down"></i>
+                Stock In
+            </a>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <a href="#" class="action-card action-purple">
+                <i class="bi bi-box-arrow-up"></i>
+                Stock Out
+            </a>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+            <a href="#" class="action-card action-orange">
+                <i class="bi bi-sliders"></i>
+                Adjust Stock
+            </a>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

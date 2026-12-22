@@ -6,4 +6,6 @@ urlpatterns = [
     path('sales-overtime/', views.sales_overtime, name='sales_overtime'),
     path('sales/', views.sales, name='sales'),
     path('update-cart/', views.update_cart, name='update_cart'),
+    path('inventory/', views.inventory, name='inventory'),
+    path('add-product/', views.add_product, name='add_product'),
 ]
