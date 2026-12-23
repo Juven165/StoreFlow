@@ -14,7 +14,7 @@ class AddProductForm(forms.ModelForm):
             'description',
             'price',
             'cost_price',
-            'stock_quantity',
+            'current_stock',
             'image',
             'reorder_level',
         )
@@ -54,7 +54,7 @@ class AddProductForm(forms.ModelForm):
                 'step': '0.01',
             }),
 
-            'stock_quantity': forms.NumberInput(attrs={
+            'current_stock': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'min': 0,
             }),

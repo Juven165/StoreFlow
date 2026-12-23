@@ -10,7 +10,7 @@ from decimal import Decimal
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .forms import AddProductForm, StockInForm
-
+from django.db import transaction as db_transaction
 from .models import Product, ProductTransaction, Customer, Category
 
 @login_required
@@ -200,7 +200,7 @@ def update_cart(request):
 
         current_quantity = int(cart.get(str(product.id), 0))
 
-        if current_quantity >= product.stock_quantity:
+        if current_quantity >= product.current_stock:
             return JsonResponse({
                 'success': False,
                 'message': 'Not enough stock available.'
@@ -229,7 +229,7 @@ def update_cart(request):
             quantity = int(cart[product_id])
 
             if action == 'increase':
-                if quantity >= product.stock_quantity:
+                if quantity >= product.current_stock:
                     return JsonResponse({
                         'success': False,
                         'message': 'Not enough stock available.'
@@ -306,7 +306,7 @@ def inventory(request):
     ).count()
 
     out_of_stock = products.filter(
-        stock_quantity=0
+        current_stock=0
     ).count()
 
     # Latest stock transactions
@@ -350,12 +350,56 @@ def add_product(request):
 
 @login_required
 def stock_in(request):
+
     if request.method == "POST":
         form = StockInForm(request.POST)
 
         if form.is_valid():
-            transaction = form.save(commit=False)
-            transaction.tra
+
+            with db_transaction.atomic():
+
+                stock_transaction = form.save(commit=False)
+
+                stock_transaction.transaction_type = "Stock In"
+                stock_transaction.staff = request.user
+                stock_transaction.total_amount = (
+                    stock_transaction.quantity *
+                    stock_transaction.unit_price
+                )
+
+                product = stock_transaction.product
+
+                product.current_stock += stock_transaction.quantity
+                product.save(update_fields=[
+                    'current_stock',
+                    'updated_at'
+                ])
+
+                stock_transaction.stock_quantity = product.current_stock
+
+                if product.current_stock == 0:
+                    stock_transaction.stock = "Out of Stock"
+                elif product.current_stock <= product.reorder_level:
+                    stock_transaction.stock = "Low Stock"
+                else:
+                    stock_transaction.stock = "In Stock"
+
+                stock_transaction.save()
+
+            messages.success(
+                request,
+                f"{product.name} stock updated successfully!"
+            )
+
+            return redirect('stock_in')
+
+    else:
+        form = StockInForm()
+
+    return render(request, 'staff/stock_in.html', {
+        'form': form
+    })
+
 
 
     

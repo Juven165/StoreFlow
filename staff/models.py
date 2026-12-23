@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 
 class Category(models.Model):
     name = models.CharField(max_length=200)
@@ -10,16 +11,19 @@ class Category(models.Model):
         return self.name
 
 class Product(models.Model):
-    category = models.ForeignKey(Category, on_delete=models.CASCADE)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT)
     name = models.CharField(max_length=200)
     sku = models.CharField(max_length=200)
-    description = models.TextField()
+    description = models.TextField(blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     cost_price = models.DecimalField(max_digits=10, decimal_places=2)
-    stock_quantity = models.IntegerField(default=0)
-    image = models.ImageField(upload_to='products')
-    reorder_level = models.IntegerField(default=0)
+
+    current_stock = models.PositiveIntegerField(default=0)
+
+    image = models.ImageField(upload_to='products', blank=True)
+    reorder_level = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -32,6 +36,12 @@ class ProductTransaction(models.Model):
         (" Stock Out", "Stock Out"),
         ("Adjustment", "Adjustment"),
     ]
+
+    staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='product_transactions'
+    )
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     transaction_type = models.CharField(max_length=200, choices=TRANSACTION_CHOICES)

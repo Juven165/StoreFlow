@@ -1,0 +1,37 @@
+{% extends 'main/base_staff.html' %}
+
+{% block title %}Stock In | Stock{% endblock %}
+
+{% block content %}
+    <div class="card form-card">
+        <div class="card-title text-center text-white">
+            <h3>Stock In</h3>
+        </div>
+
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">Product</label>
+                    <input type="text" name="name" class="form-control" min="1" required placeholder="Enter product name">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Unit Price</label>
+                    <input type="number" name="unit_price" class="form-label" required placeholder="Enter the unit price">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Refence Number</label>
+                    <input type="text" name="reference_no" class="form-control" required placeholder="Batch / Lot / PO Number">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-control">Notes</label>
+                    <input type="text" name="notes" class="form-control" placeholder="Optional notes...">
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
