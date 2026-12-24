@@ -6,91 +6,98 @@
 {% block content %}
 
 <style>
-    .form-card {
+    .product-form-card {
         max-width: 950px;
-        margin: 20px auto;
-        border: 0;
+        margin: 35px auto;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
         border-radius: 14px;
         overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
     }
 
-    .form-header {
-        background: #ffffff;
-        border-bottom: 1px solid #e5e7eb;
-        padding: 22px 25px;
+    .product-form-header {
+        background: #141D33;
+        color: #ffffff;
+        padding: 18px 24px;
     }
 
-    .form-header h4 {
-        color: #1e293b;
-        font-weight: 700;
+    .product-form-header h3 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
     }
 
-    .form-header p {
-        color: #64748b;
-        margin-bottom: 0;
-        font-size: 14px;
+    .product-form-body {
+        padding: 30px;
     }
 
-    .form-card .card-body {
-        padding: 25px;
-    }
-
-    .form-label {
+    .product-form-body .form-label {
         font-size: 14px;
         font-weight: 600;
         color: #334155;
-        margin-bottom: 7px;
+        margin-bottom: 8px;
     }
 
-    .form-control,
-    .form-select {
+    .product-form-body .form-control,
+    .product-form-body .form-select {
+        border: 1px solid #dbe1e8;
         border-radius: 8px;
-        padding: 10px 12px;
-        border-color: #cbd5e1;
+        padding: 11px 13px;
     }
 
-    .form-control:focus,
-    .form-select:focus {
+    .product-form-body .form-control:focus,
+    .product-form-body .form-select:focus {
         border-color: #3b82f6;
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
     }
 
-    .form-actions {
-        border-top: 1px solid #e5e7eb;
-        padding-top: 20px;
+    .product-form-body textarea {
+        resize: vertical;
+    }
+
+    .product-form-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
         margin-top: 25px;
+        padding-top: 20px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .product-form-footer .btn {
+        padding: 10px 22px;
+        border-radius: 8px;
+        font-weight: 500;
     }
 </style>
 
 <div class="container-fluid">
 
-    <!-- Page Header -->
-    <div class="mb-4">
-        <h3 class="fw-bold mb-1">
-            <i class="bi bi-box-seam-fill text-primary me-2"></i>
-            Add Product
-        </h3>
-        <p class="text-muted mb-0">
-            Add a new product to your StoreFlow inventory.
-        </p>
-    </div>
+    <div class="product-form-card">
 
-    <div class="card form-card shadow-sm">
-
-        <!-- Card Header -->
-        <div class="form-header">
-            <h4 class="mb-1">
-                <i class="bi bi-plus-circle text-primary me-2"></i>
-                Product Information
-            </h4>
-            <p>Enter the product details below.</p>
+        <!-- Header -->
+        <div class="product-form-header text-center">
+            <h3>
+                <i class="bi bi-box-seam me-2"></i>
+                Add Product
+            </h3>
+            <small class="text-white-50">
+                Add a new product to your StoreFlow inventory
+            </small>
         </div>
 
         <!-- Form Body -->
-        <div class="card-body">
+        <div class="product-form-body">
 
             <form method="POST" enctype="multipart/form-data">
                 {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
 
                 {% if form.errors %}
                     <div class="alert alert-danger">
@@ -102,97 +109,133 @@
 
                     <!-- Category -->
                     <div class="col-md-6">
-                        <label class="form-label">Category</label>
+                        <label for="{{ form.category.id_for_label }}" class="form-label">
+                            Category <span class="text-danger">*</span>
+                        </label>
+
                         {{ form.category }}
+
                         {% for error in form.category.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <!-- Product Name -->
                     <div class="col-md-6">
-                        <label class="form-label">Product Name</label>
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            Product Name <span class="text-danger">*</span>
+                        </label>
+
                         {{ form.name }}
+
                         {% for error in form.name.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <!-- SKU -->
                     <div class="col-md-6">
-                        <label class="form-label">SKU</label>
+                        <label for="{{ form.sku.id_for_label }}" class="form-label">
+                            SKU <span class="text-danger">*</span>
+                        </label>
+
                         {{ form.sku }}
+
                         {% for error in form.sku.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <!-- Description -->
                     <div class="col-md-6">
-                        <label class="form-label">Description</label>
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            Description
+                        </label>
+
                         {{ form.description }}
+
                         {% for error in form.description.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <!-- Selling Price -->
                     <div class="col-md-6">
-                        <label class="form-label">Selling Price (₱)</label>
+                        <label for="{{ form.price.id_for_label }}" class="form-label">
+                            Selling Price (₱) <span class="text-danger">*</span>
+                        </label>
+
                         {{ form.price }}
+
                         {% for error in form.price.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <!-- Cost Price -->
                     <div class="col-md-6">
-                        <label class="form-label">Cost Price (₱)</label>
+                        <label for="{{ form.cost_price.id_for_label }}" class="form-label">
+                            Cost Price (₱) <span class="text-danger">*</span>
+                        </label>
+
                         {{ form.cost_price }}
+
                         {% for error in form.cost_price.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <!-- Stock Quantity -->
                     <div class="col-md-6">
-                        <label class="form-label">Stock Quantity</label>
+                        <label for="{{ form.stock_quantity.id_for_label }}" class="form-label">
+                            Initial Stock Quantity
+                        </label>
+
                         {{ form.stock_quantity }}
+
                         {% for error in form.stock_quantity.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <!-- Reorder Level -->
                     <div class="col-md-6">
-                        <label class="form-label">Reorder Level</label>
+                        <label for="{{ form.reorder_level.id_for_label }}" class="form-label">
+                            Reorder Level
+                        </label>
+
                         {{ form.reorder_level }}
+
                         {% for error in form.reorder_level.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
-                    <!-- Image -->
+                    <!-- Product Image -->
                     <div class="col-12">
-                        <label class="form-label">Product Image</label>
+                        <label for="{{ form.image.id_for_label }}" class="form-label">
+                            Product Image
+                        </label>
+
                         {{ form.image }}
+
                         {% for error in form.image.errors %}
-                            <div class="text-danger small">{{ error }}</div>
+                            <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                 </div>
 
                 <!-- Buttons -->
-                <div class="form-actions d-flex justify-content-end gap-2">
+                <div class="product-form-footer">
 
                     <a href="{% url 'inventory' %}"
-                       class="btn btn-outline-secondary px-4">
+                       class="btn btn-outline-secondary">
                         <i class="bi bi-x-circle me-1"></i>
                         Cancel
                     </a>
 
-                    <button type="submit" class="btn btn-primary px-4">
+                    <button type="submit" class="btn btn-primary">
                         <i class="bi bi-check-circle me-1"></i>
                         Save Product
                     </button>

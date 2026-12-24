@@ -9,7 +9,7 @@ from django.db.models import Sum, Q, F
 from decimal import Decimal
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from .forms import AddProductForm, StockInForm
+from .forms import AddProductForm, StockInForm, StockOutForm
 from django.db import transaction as db_transaction
 from .models import Product, ProductTransaction, Customer, Category
 
@@ -297,12 +297,12 @@ def inventory(request):
     total_products = products.count()
 
     in_stock = products.filter(
-        stock_quantity__gt=F('reorder_level')
+        current_stock__gt=F('reorder_level')
     ).count()
 
     low_stock = products.filter(
-        stock_quantity__gt=0,
-        stock_quantity__lte=F('reorder_level')
+        current_stock__gt=0,
+        current_stock__lte=F('reorder_level')
     ).count()
 
     out_of_stock = products.filter(
@@ -400,6 +400,73 @@ def stock_in(request):
         'form': form
     })
 
+@login_required
+def stock_out(request):
+
+    if request.method == "POST":
+        form = StockOutForm(request.POST)
+
+        if form.is_valid():
+
+            with db_transaction.atomic():
+
+                # Lock the product row while updating stock
+                product = get_object_or_404(
+                    Product.objects.select_for_update(),
+                    pk=form.cleaned_data['product'].pk,
+                    is_active=True
+                )
+
+                quantity = form.cleaned_data['quantity']
+
+                # Check available stock
+                if quantity > product.current_stock:
+                    form.add_error(
+                        'quantity',
+                        f"Insufficient stock. Available quantity: {product.current_stock}."
+                    )
+
+                else:
+                    # Prepare transaction record
+                    stock_transaction = form.save(commit=False)
+
+                    stock_transaction.product = product
+                    stock_transaction.staff = request.user
+                    stock_transaction.transaction_type = "Stock Out"
+
+                    # Use cost price for inventory valuation
+                    stock_transaction.unit_price = product.cost_price
+                    stock_transaction.total_amount = (
+                        product.cost_price * quantity
+                    )
+
+                    # No reference number required for this form
+                    stock_transaction.reference_number = ""
+
+                    # Deduct stock
+                    product.current_stock -= quantity
+
+                    product.save(update_fields=[
+                        'current_stock',
+                        'updated_at'
+                    ])
+
+                    # Save transaction history
+                    stock_transaction.save()
+
+                    messages.success(
+                        request,
+                        f"{quantity} units of {product.name} deducted successfully!"
+                    )
+
+                    return redirect('stock_out')
+
+    else:
+        form = StockOutForm()
+
+    return render(request, 'staff/stock_out.html', {
+        'form': form
+    })
 
 
     

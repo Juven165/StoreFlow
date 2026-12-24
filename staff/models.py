@@ -33,7 +33,7 @@ class Product(models.Model):
 class ProductTransaction(models.Model):
     TRANSACTION_CHOICES = [
         ("Stock In", "Stock In"),
-        (" Stock Out", "Stock Out"),
+        ("Stock Out", "Stock Out"),
         ("Adjustment", "Adjustment"),
     ]
 
@@ -43,13 +43,21 @@ class ProductTransaction(models.Model):
         related_name='product_transactions'
     )
 
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.PROTECT
+    )
     transaction_type = models.CharField(max_length=200, choices=TRANSACTION_CHOICES)
     quantity = models.IntegerField(default=0)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
-    reference_number = models.CharField(max_length=200)
-    notes = models.TextField()
+
+    reference_number = models.CharField(
+        max_length=200,
+        blank=True
+    )
+
+    notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

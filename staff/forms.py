@@ -69,7 +69,82 @@ class AddProductForm(forms.ModelForm):
             }),
         }
 
+
 class StockInForm(forms.ModelForm):
+
     class Meta:
         model = ProductTransaction
-        fields = ['product', 'unit_price', 'reference_number', 'notes']
+
+        fields = [
+            'product',
+            'quantity',
+            'unit_price',
+            'reference_number',
+            'notes',
+        ]
+
+        widgets = {
+            'product': forms.Select(attrs={
+                'class': 'form-select',
+            }),
+
+            'quantity': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': 1,
+                'placeholder': 'Enter quantity',
+            }),
+
+            'unit_price': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': 0,
+                'step': '0.01',
+                'placeholder': 'Enter unit price',
+            }),
+
+            'reference_number': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Batch / Lot / PO Number',
+            }),
+
+            'notes': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Enter optional notes...',
+            }),
+        }
+
+
+class StockOutForm(forms.ModelForm):
+
+    class Meta:
+        model = ProductTransaction
+        fields = ['product', 'quantity', 'notes']
+
+        widgets = {
+            'product': forms.Select(attrs={
+                'class': 'form-select',
+                'id': 'product-select',
+            }),
+
+            'quantity': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': 1,
+                'placeholder': 'Enter quantity',
+            }),
+
+            'notes': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Reason for stock out (e.g. Order #123, Damaged)',
+            }),
+        }
+
+    def clean_quantity(self):
+        quantity = self.cleaned_data.get('quantity')
+
+        if quantity is not None and quantity <= 0:
+            raise forms.ValidationError(
+                "Quantity must be greater than zero."
+            )
+
+        return quantity

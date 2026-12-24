@@ -1,37 +1,193 @@
+
 {% extends 'main/base_staff.html' %}
 
-{% block title %}Stock In | Stock{% endblock %}
+{% block title %}Stock In | StoreFlow{% endblock %}
 
 {% block content %}
-    <div class="card form-card">
-        <div class="card-title text-center text-white">
-            <h3>Stock In</h3>
+
+<style>
+    .stock-form-card {
+        max-width: 750px;
+        margin: 35px auto;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    .stock-form-header {
+        background: #141D33;
+        color: #ffffff;
+        padding: 18px 24px;
+    }
+
+    .stock-form-header h3 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 600;
+    }
+
+    .stock-form-body {
+        padding: 30px;
+    }
+
+    .stock-form-body .form-label {
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 8px;
+    }
+
+    .stock-form-body .form-control,
+    .stock-form-body .form-select {
+        border: 1px solid #dbe1e8;
+        border-radius: 8px;
+        padding: 11px 13px;
+    }
+
+    .stock-form-body .form-control:focus,
+    .stock-form-body .form-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    .stock-form-body textarea {
+        resize: vertical;
+    }
+
+    .stock-form-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 25px;
+    }
+
+    .stock-form-footer .btn {
+        padding: 10px 22px;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+</style>
+
+<div class="container-fluid">
+
+    <div class="stock-form-card">
+
+        <div class="stock-form-header text-center">
+            <h3>
+                <i class="bi bi-box-arrow-in-down me-2"></i>
+                Stock In
+            </h3>
+            <small class="text-white-50">
+                Add new stock to your inventory
+            </small>
         </div>
 
-        <div class="card-body">
-            <form method="post">
+        <div class="stock-form-body">
+
+            <form method="POST">
                 {% csrf_token %}
 
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <!-- Product -->
                 <div class="mb-3">
-                    <label class="form-label">Product</label>
-                    <input type="text" name="name" class="form-control" min="1" required placeholder="Enter product name">
+                    <label for="{{ form.product.id_for_label }}" class="form-label">
+                        Product <span class="text-danger">*</span>
+                    </label>
+
+                    {{ form.product }}
+
+                    {% for error in form.product.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Unit Price</label>
-                    <input type="number" name="unit_price" class="form-label" required placeholder="Enter the unit price">
+                <div class="row">
+
+                    <!-- Quantity -->
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.quantity.id_for_label }}" class="form-label">
+                            Quantity <span class="text-danger">*</span>
+                        </label>
+
+                        {{ form.quantity }}
+
+                        {% for error in form.quantity.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Unit Price -->
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.unit_price.id_for_label }}" class="form-label">
+                            Unit Price (₱) <span class="text-danger">*</span>
+                        </label>
+
+                        {{ form.unit_price }}
+
+                        {% for error in form.unit_price.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
                 </div>
 
+                <!-- Reference Number -->
                 <div class="mb-3">
-                    <label class="form-label">Refence Number</label>
-                    <input type="text" name="reference_no" class="form-control" required placeholder="Batch / Lot / PO Number">
+                    <label for="{{ form.reference_number.id_for_label }}" class="form-label">
+                        Reference Number
+                    </label>
+
+                    {{ form.reference_number }}
+
+                    {% for error in form.reference_number.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+
+                    <small class="text-muted">
+                        Batch, Lot, or Purchase Order Number
+                    </small>
                 </div>
 
+                <!-- Notes -->
                 <div class="mb-3">
-                    <label class="form-control">Notes</label>
-                    <input type="text" name="notes" class="form-control" placeholder="Optional notes...">
+                    <label for="{{ form.notes.id_for_label }}" class="form-label">
+                        Notes
+                    </label>
+
+                    {{ form.notes }}
+
+                    {% for error in form.notes.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
                 </div>
+
+                <!-- Buttons -->
+                <div class="stock-form-footer">
+
+                    <a href="{% url 'inventory' %}"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Save Stock
+                    </button>
+
+                </div>
+
             </form>
+
         </div>
     </div>
+
+</div>
+
 {% endblock %}
