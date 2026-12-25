@@ -9,7 +9,7 @@ from django.db.models import Sum, Q, F
 from decimal import Decimal
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from .forms import AddProductForm, StockInForm, StockOutForm
+from .forms import AddProductForm, StockInForm, StockOutForm, AdjustmentForm
 from django.db import transaction as db_transaction
 from .models import Product, ProductTransaction, Customer, Category
 
@@ -467,6 +467,85 @@ def stock_out(request):
     return render(request, 'staff/stock_out.html', {
         'form': form
     })
+
+@login_required
+def adjustment(request):
+
+    if request.method == "POST":
+        form = AdjustmentForm(request.POST)
+
+        if form.is_valid():
+
+            with db_transaction.atomic():
+
+                product = get_object_or_404(
+                    Product.objects.select_for_update(),
+                    pk=form.cleaned_data['product'].pk,
+                    is_active=True
+                )
+
+                quantity = form.cleaned_data['quantity']
+                adjustment_type = form.cleaned_data['adjustment_type']
+
+                if adjustment_type == "Increase":
+
+                    product.current_stock += quantity
+                    success_message = (
+                        f"{quantity} units added to {product.name} successfully!"
+                    )
+
+                elif adjustment_type == "Decrease":
+
+                    if quantity > product.current_stock:
+                        form.add_error(
+                            'quantity',
+                            f"Insufficient stock. Available quantity: "
+                            f"{product.current_stock}."
+                        )
+
+                    else:
+                        product.current_stock -= quantity
+                        success_message = (
+                            f"{quantity} units deducted from {product.name} successfully!"
+                        )
+
+                else:
+                    form.add_error(
+                        'adjustment_type',
+                        "Please select a valid adjustment type."
+                    )
+
+                if not form.errors:
+
+                    stock_transaction = form.save(commit=False)
+
+                    stock_transaction.product = product
+                    stock_transaction.transaction_type = "Adjustment"
+                    stock_transaction.staff = request.user
+
+                    # Inventory valuation
+                    stock_transaction.unit_price = product.cost_price
+                    stock_transaction.total_amount = (
+                        product.cost_price * quantity
+                    )
+
+                    product.save(update_fields=[
+                        'current_stock',
+                        'updated_at'
+                    ])
+
+                    stock_transaction.save()
+
+                    messages.success(request, success_message)
+                    return redirect('adjustment')
+
+    else:
+        form = AdjustmentForm()
+
+    return render(request, 'staff/adjustment.html', {
+        'form': form
+    })
+
 
 
     

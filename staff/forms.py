@@ -148,3 +148,59 @@ class StockOutForm(forms.ModelForm):
             )
 
         return quantity
+
+
+class AdjustmentForm(forms.ModelForm):
+
+    class Meta:
+        model = ProductTransaction
+
+        fields = [
+            'product',
+            'adjustment_type',
+            'quantity',
+            'notes',
+        ]
+
+        widgets = {
+            'product': forms.Select(attrs={
+                'class': 'form-select',
+            }),
+
+            'adjustment_type': forms.Select(attrs={
+                'class': 'form-select',
+            }),
+
+            'quantity': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': 1,
+                'placeholder': 'Enter adjustment quantity',
+            }),
+
+            'notes': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Explain the reason for this adjustment...',
+            }),
+        }
+
+    def clean_quantity(self):
+        quantity = self.cleaned_data.get('quantity')
+
+        if quantity is not None and quantity <= 0:
+            raise forms.ValidationError(
+                "Adjustment quantity must be greater than zero."
+            )
+
+        return quantity
+
+    def clean_notes(self):
+        notes = self.cleaned_data.get('notes')
+
+        if not notes or not notes.strip():
+            raise forms.ValidationError(
+                "Please provide a reason for the adjustment."
+            )
+
+        return notes
+
